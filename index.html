@@ -1,0 +1,345 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <link rel="icon" href="images/shoe1.png" type="image/png">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>老莫鞋王 LaoMo Shoe Clicker</title>
+  <style>
+    :root {
+      --bg:#f8fafc; --card:#ffffff; --text:#1e293b;
+      --accent:#0ea5e9; --shadow:0 10px 30px rgba(0,0,0,0.05);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:"Microsoft JhengHei",sans-serif;
+      color:var(--text); background: var(--bg); min-height: 100vh;
+    }
+    .wrap{ max-width: 100%; margin:0 auto; padding:15px; }
+    
+    /* 標題與 Logo 區域 */
+    header { 
+      margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; 
+      background: #fff; padding: 15px 25px; border-radius: 20px; box-shadow: var(--shadow);
+    }
+    .logo-box { display: flex; align-items: center; gap: 12px; }
+    .site-logo {
+      width: 45px; /* Logo 大小 */
+      height: 45px;
+      object-fit: contain;
+    }
+    .site-title { margin: 0; font-size: 24px; font-weight: 900; color: #0f172a; }
+
+    /* 佈局：讓中間佔據極大空間 */
+    .layout{ display:grid; grid-template-columns:1fr; gap:20px; }
+    @media (min-width:1200px){ 
+      .layout{ grid-template-columns: 280px 1fr 320px; height: 82vh; align-items: stretch; } 
+    }
+
+    .card{ 
+      background:var(--card); border-radius:30px; padding:25px; 
+      box-shadow:var(--shadow); display: flex; flex-direction: column;
+    }
+    
+    /* 中間大圖主角 */
+    .main-section { display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .shoe-wrap {
+      position: relative;
+      width: 90%;
+      max-width: 700px;
+      aspect-ratio: 1/1;
+    }
+    .shoeBtn {
+      width: 100%;
+      height: 100%;
+      border-radius: 60px;
+      border: 12px solid #fff;
+      box-shadow: 0 30px 60px rgba(14, 165, 233, 0.15);
+      cursor: pointer;
+      background-color: #fff;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: contain;
+      transition: transform 0.05s ease;
+    }
+    .shoeBtn:active { transform: scale(0.94); }
+    .float-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      border-radius: 60px;
+    }
+    .float-text {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-weight: 900;
+      color: var(--accent);
+      text-shadow: 0 2px 6px rgba(14, 165, 233, 0.35);
+      animation: floatUp 0.8s ease-out forwards;
+      user-select: none;
+    }
+    @keyframes floatUp {
+      from { opacity: 0; transform: translate(-50%, -40%) scale(0.9); }
+      30% { opacity: 1; }
+      to { opacity: 0; transform: translate(-50%, -120%) scale(1.05); }
+    }
+    .auto-click {
+      margin-top: 14px;
+      font-weight: 900;
+      color: #0ea5e9;
+      font-size: 18px;
+      opacity: 0.85;
+      transition: transform 0.12s ease;
+    }
+    .auto-click.flash { transform: scale(1.06); }
+
+    /* 數據與商店 */
+    .stat-item { background: #f0f9ff; padding: 15px; border-radius: 15px; margin-bottom: 12px; border-left: 6px solid var(--accent); }
+    .stat-item b { font-size: 26px; color: var(--accent); display: block; }
+    
+    .shop-list { flex: 1; overflow-y: auto; padding-right: 5px; }
+    .shop-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px; border-radius: 18px; background: #f1f5f9; margin-bottom: 10px;
+    }
+    .buy-btn { 
+      padding: 12px 18px; border-radius: 12px; border: none; font-weight: bold; cursor: pointer; color: white;
+    }
+    .btn-active { background: var(--accent); } 
+    .btn-disabled { background: #cbd5e1; cursor: not-allowed; }
+
+    .progress-box { width: 100%; max-width: 700px; margin-top: 25px; }
+    .bar { height: 24px; background: #e2e8f0; border-radius: 12px; overflow: hidden; border: 3px solid #fff; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+    .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.4s cubic-bezier(0, 0, 0.2, 1); }
+  </style>
+</head>
+<body>
+
+<audio id="bgm" src="audio/bgm.mp3" loop preload="auto"></audio>
+
+<div class="wrap">
+  <header>
+    <div class="logo-box">
+      <img src="images/shoe1.png" alt="Logo" class="site-logo">
+      <h1 class="site-title">老莫鞋王</h1>
+    </div>
+    <div id="saveMsg" style="font-size: 13px; color:#64748b; font-weight:bold;">系統初始化...</div>
+  </header>
+
+  <div class="layout">
+    <aside class="card">
+      <h3 style="margin:0 0 15px 0">工廠概況</h3>
+      <div class="stat-item">資產餘額<b id="score">0</b></div>
+      <div class="stat-item">目前稱號<b id="levelName" style="font-size:16px">Lv1</b></div>
+      <div class="stat-item">每秒自動產出<b id="cps">0</b></div>
+      <button onclick="resetGame()" style="margin-top:auto; background:none; border:none; color:#94a3b8; cursor:pointer; font-size:12px; text-decoration: underline;">清除所有存檔</button>
+    </aside>
+
+    <section class="card main-section">
+      <div class="shoe-wrap" id="shoeWrap">
+        <button class="shoeBtn" id="shoeBtn"></button>
+        <div class="float-layer" id="floatLayer"></div>
+      </div>
+      <div class="auto-click" id="autoClick">自動點擊 +0</div>
+      <div class="progress-box">
+        <div style="display:flex; justify-content:space-between; font-weight:900; margin-bottom:8px; color: var(--accent)">
+          <span>解鎖下一階層</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h3 style="margin:0 0 15px 0">老莫百貨 (固定價格)</h3>
+      <div class="shop-list" id="shopList"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const LEVELS = [
+    { name: "梵谷傳向日葵", need: 0, power: 1, img: "images/shoe1.png" },
+    { name: "台積電絆倒體", need: 100, power: 5, img: "images/shoe2.png" },
+    { name: "假鈔鞋", need: 1000, power: 20, img: "images/shoe3.png" },
+    { name: "老娘真是鞋鞋你喔", need: 10000, power: 100, img: "images/shoe4.png" },
+    { name: "多元競試噩夢鞋", need: 50000, power: 300, img: "images/shoe5.png" },
+    { name: "定國國國鞋", need: 200000, power: 1000, img: "images/shoe6.png" },
+    { name: "友達光鞋", need: 1000000, power: 5000, img: "images/shoe7.png" },
+    { name: "黃金神鞋", need: 10000000, power: 25000, img: "images/shoe8.png" },
+    { name: "時空之靴", need: 100000000, power: 100000, img: "images/shoe9.png" },
+    { name: "老莫至尊鞋", need: 1000000000, power: 1000000, img: "images/shoe10.png" }
+  ];
+
+  const SHOP_ITEMS = [
+    { id: 'item1', name: '黑色老莫', cost: 50, cps: 1 },
+    { id: 'item2', name: '老莫雙重爆肝手指', cost: 500, cps: 8 },
+    { id: 'item3', name: '老舊老莫機', cost: 2000, cps: 25 },
+    { id: 'item4', name: '老莫工作坊', cost: 10000, cps: 80 },
+    { id: 'item5', name: '流水麵產線', cost: 50000, cps: 250 },
+    { id: 'item6', name: '鞋子大工廠', cost: 200000, cps: 1000 },
+    { id: 'item7', name: '跨國企業', cost: 1000000, cps: 5000 },
+    { id: 'item8', name: 'AI老莫', cost: 10000000, cps: 25000 },
+    { id: 'item9', name: '老莫千年殺', cost: 100000000, cps: 120000 },
+    { id: 'item10', name: '神之領域', cost: 1000000000, cps: 1000000 }
+  ];
+
+  let state = { score: 0, totalEarned: 0, levelIndex: 0, inventory: {} };
+  const STORAGE_KEY = "laomo_shoe_vMax";
+  const bgm = document.getElementById("bgm");
+  let bgmStarted = false;
+
+  function startBgm() {
+    if (bgmStarted || !bgm) return;
+    bgmStarted = true;
+    bgm.volume = 0.35;
+    const p = bgm.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => { bgmStarted = false; });
+    }
+  }
+
+  let audioCtx;
+
+  function playClickSound() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = 520;
+    gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.08);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.09);
+  }
+
+  function spawnFloatText(x, y, text) {
+    const layer = document.getElementById("floatLayer");
+    const span = document.createElement("span");
+    span.className = "float-text";
+    span.textContent = text;
+    span.style.left = x + "px";
+    span.style.top = y + "px";
+    layer.appendChild(span);
+    setTimeout(() => span.remove(), 900);
+  }
+
+  function updateUI() {
+    // 等級判定 (永不退回)
+    let targetLv = 0;
+    for (let i = LEVELS.length - 1; i >= 0; i--) {
+      if (state.totalEarned >= LEVELS[i].need) { targetLv = i; break; }
+    }
+    if (targetLv > state.levelIndex) state.levelIndex = targetLv;
+
+    const curLv = LEVELS[state.levelIndex];
+    document.getElementById('score').textContent = Math.floor(state.score).toLocaleString();
+    document.getElementById('levelName').textContent = `Lv${state.levelIndex + 1} ${curLv.name}`;
+    
+    let totalCps = 0;
+    SHOP_ITEMS.forEach(i => totalCps += (state.inventory[i.id] || 0) * i.cps);
+    document.getElementById('cps').textContent = totalCps.toLocaleString();
+    document.getElementById('autoClick').textContent = `自動點擊 +${totalCps.toLocaleString()}`;
+    
+    // 更新大圖
+    document.getElementById('shoeBtn').style.backgroundImage = `url('${curLv.img}')`;
+
+    // 更新進度 (永不退回)
+    const nxtLv = LEVELS[state.levelIndex + 1];
+    if (nxtLv) {
+      const prog = Math.min(100, ((state.totalEarned - curLv.need) / (nxtLv.need - curLv.need)) * 100);
+      document.getElementById('barFill').style.width = prog + "%";
+      document.getElementById('progressPercent').textContent = Math.floor(prog) + "%";
+    } else {
+      document.getElementById('barFill').style.width = "100%";
+      document.getElementById('progressPercent').textContent = "MAX";
+    }
+    renderShop();
+  }
+
+  function renderShop() {
+    const list = document.getElementById('shopList');
+    list.innerHTML = ''; 
+    SHOP_ITEMS.forEach(item => {
+      const count = state.inventory[item.id] || 0;
+      const canAfford = state.score >= item.cost;
+      const itemDiv = document.createElement('div');
+      itemDiv.className = 'shop-item';
+      itemDiv.innerHTML = `<div style="flex:1"><b>${item.name}</b> (${count})<br><small>💰${item.cost.toLocaleString()}</small></div>`;
+      const btn = document.createElement('button');
+      btn.className = `buy-btn ${canAfford ? 'btn-active' : 'btn-disabled'}`;
+      btn.textContent = '購買';
+      btn.disabled = !canAfford;
+      btn.onclick = () => {
+        if (state.score >= item.cost) {
+          state.score -= item.cost;
+          state.inventory[item.id] = count + 1;
+          updateUI();
+          saveGame();
+        }
+      };
+      itemDiv.appendChild(btn);
+      list.appendChild(itemDiv);
+    });
+  }
+
+  document.getElementById('shoeBtn').addEventListener('click', () => {
+    startBgm();
+    const power = LEVELS[state.levelIndex].power;
+    state.score += power;
+    state.totalEarned += power;
+    updateUI();
+  });
+
+  document.addEventListener('pointerdown', startBgm, { once: true });
+
+  document.getElementById('shoeBtn').addEventListener('click', (e) => {
+    const power = LEVELS[state.levelIndex].power;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    playClickSound();
+    spawnFloatText(x, y, `+${power}`);
+  });
+
+  function tick() {
+    let totalCps = 0;
+    SHOP_ITEMS.forEach(i => totalCps += (state.inventory[i.id] || 0) * i.cps);
+    if (totalCps > 0) {
+      state.score += totalCps;
+      state.totalEarned += totalCps;
+      updateUI();
+      const autoClick = document.getElementById('autoClick');
+      autoClick.classList.add('flash');
+      setTimeout(() => autoClick.classList.remove('flash'), 140);
+    }
+  }
+
+  function saveGame() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    document.getElementById('saveMsg').textContent = "數據已同步: " + new Date().toLocaleTimeString();
+  }
+
+  function loadGame() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) state = Object.assign(state, JSON.parse(saved));
+    SHOP_ITEMS.forEach(i => { if(state.inventory[i.id] === undefined) state.inventory[i.id] = 0; });
+    updateUI();
+  }
+
+  function resetGame() {
+    if (confirm("確定重置所有數據嗎？")) { localStorage.removeItem(STORAGE_KEY); location.reload(); }
+  }
+
+  loadGame();
+  setInterval(tick, 1000);
+</script>
+
+</body>
+</html>
